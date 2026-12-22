@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+    <link rel="icon" href="data:,">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Лабораторная работа — проверка точки</title>
@@ -16,9 +17,9 @@
         <div class="workspace">
             <section class="panel graph">
                 <h2>Координатная плоскость</h2>
-                <canvas id="canvas" width="440" height="440">
+                <canvas id="canvas" width="440" height="440">Ваш браузер не поддерживает Canvas.</canvas>
                 <p id="graph-info">Для примера показан радиус R = 3.</p>
-                <p class="hint">Зелёная точка — попадание, красная — промах. Показана последняя проверенная точка и её радиус.</p>
+                <p class="hint">Зелёная точка — попадание, красная — промах.</p>
             </section>
             <section class="panel">
                 <h2>Введите координаты</h2>
@@ -49,6 +50,10 @@
                     <button type="submit">Проверить точку</button>
                     <p id="error" role="alert"></p>
                     <p id="result" role="status"></p>
+                    <label>
+                        <input type="checkbox" id="show">
+                        Показать все точки
+                    </label>
                 </form>
             </section>
         </div>

@@ -4,12 +4,15 @@ const ctx = canvas.getContext('2d');
 const tableBody = document.getElementById('results-body');
 const error = document.getElementById('error');
 const storageMessage = document.getElementById('storage-message');
-const storageKey = 'point-check-lab-v1';
+const storageKey = 'lab1';
 const canvasSize = 440;
 // X сверяем строкой
 const xValues = ['-2', '-1.5', '-1', '-0.5', '0', '0.5', '1', '1.5', '2'];
 const maxInputLength = 40;
 let results = [];
+const showAll = document.getElementById('show');
+const radiusInput = document.getElementById('r');
+const graphInfo = document.getElementById('graph-info')
 
 //"2.5" -> { int: 25n, scale: 1 }
 function parseDecimal(text) {
@@ -90,7 +93,8 @@ function renderTable() {
     }
 }
 
-function drawCanvas(r, point) {
+function drawCanvas(radius, point = null) {
+    const r = Number(formatDecimal(radius));
     canvas.width = canvasSize;
     canvas.height = canvasSize;
     const center = 220;
@@ -139,14 +143,26 @@ function drawCanvas(r, point) {
         ctx.textAlign = 'left';
         ctx.fillText(labels[index], center + 9, py + 5);
     });
-    if (point) {
+    function drawPoint(point, hit) {
         ctx.beginPath();
         ctx.arc(center + Number(point.x) * scale, center - Number(point.y) * scale, 5, 0, Math.PI * 2);
-        ctx.fillStyle = point.hit ? '#16813c' : '#cb2538';
+        ctx.fillStyle = hit ? '#16813c' : '#cb2538';
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.5;
         ctx.stroke();
+    }
+    if (showAll.checked) {
+        results.forEach(function (item) {
+            const x = parseDecimal(item.x);
+            const y = parseDecimal(item.y);
+    
+            const hit = isHit(x, y, radius);
+    
+            drawPoint(item, hit);
+        });
+    } else if (point) {
+        drawPoint(point, point.hit)
     }
 }
 
@@ -155,11 +171,11 @@ function formatLabel(value) {
 }
 
 function showPoint(item) {
-    drawCanvas(Number(item.r), item);
+    drawCanvas(parseDecimal(item.r), item);
     document.getElementById('graph-info').textContent = 'Последняя проверка: X = ' + item.x + ', Y = ' + item.y + ', R = ' + item.r;
 }
 
-// LocalStorage можно изменить вручную
+// LocalStorage
 function restoreSavedResult(item) {
     if (item === null || typeof item !== 'object') return null;
     const xText = typeof item.x === 'number' ? String(item.x) : item.x;
@@ -190,24 +206,50 @@ renderTable();
 function showLastState() {
     if (results.length > 0) showPoint(results[results.length - 1]);
     else {
-        drawCanvas(3, null);
+        drawCanvas(parseDecimal('3'));
         document.getElementById('graph-info').textContent = 'Для примера показан радиус R = 3.';
     }
 }
-showLastState();
 
-// При вводе корректного R график сразу перерисовывается под него
-document.getElementById('r').addEventListener('input', function () {
-    const r = parseDecimal(this.value);
-    if (!r || !inOpenRange(r, R_MIN, R_MAX)) {
-        showLastState();
+// Перерисовка
+function previewRadius() {
+    const radius = parseDecimal(radiusInput.value);
+
+    if (!radius || !inOpenRange(radius, R_MIN, R_MAX)) {
+        if (showAll.checked) {
+            graphInfo.textContent = 'Ошибка: введи R больше 2 и меньше 5.';
+        } else {
+            showLastState();
+        }
         return;
     }
-    const rText = formatDecimal(r);
-    const last = results[results.length - 1];
-    drawCanvas(Number(rText), last && last.r === rText ? last : null);
-    document.getElementById('graph-info').textContent = 'Область для R = ' + rText;
-});
+
+    const rText = formatDecimal(radius);
+
+    if (showAll.checked) {
+        drawCanvas(radius);
+    } else {
+        const last = results[results.length - 1];
+    
+        if (last?.r === rText) {
+            drawCanvas(radius, last);
+        } else {
+            drawCanvas(radius);
+        }
+    }
+
+    graphInfo.textContent = 'Область для R = ' + rText;
+}
+
+function showCurrentMode() {
+    if (showAll.checked) previewRadius();
+    else showLastState();
+}
+
+radiusInput.addEventListener('input', previewRadius);
+showAll.addEventListener('change', showCurrentMode);
+
+showCurrentMode();
 
 form.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -243,7 +285,7 @@ form.addEventListener('submit', function (event) {
         storageMessage.textContent = 'Проверка выполнена, но историю сохранить не удалось. Проверьте доступность и свободное место LocalStorage.';
     }
     renderTable();
-    showPoint(item);
+    showCurrentMode();
     document.getElementById('result').textContent = item.hit ? 'Точка попала в область.' : 'Точка не попала в область.';
 });
 
@@ -258,5 +300,6 @@ function refreshTimezone() {
         renderTable();
     }
 }
+
 window.addEventListener('focus', refreshTimezone);
 setInterval(refreshTimezone, 1000);
